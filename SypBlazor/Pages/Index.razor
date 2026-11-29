@@ -353,6 +353,10 @@ else // нет дерева
 {
 }
 <hr />
+@if (!string.IsNullOrEmpty(saveError))
+{
+    <div role="alert" class="alert alert-warning">@saveError</div>
+}
 @if (user != null)
 {
     <div>user=@(user)</div>
@@ -789,6 +793,7 @@ else // нет дерева
 
     private string? user = null;
     private string? look = null;
+    private string? saveError;
 
     private void FixRecordChanges(Rec rec)
     {
@@ -828,7 +833,23 @@ else // нет дерева
                 }).Where(x => x != null),
                 null);
             //db.PutItem(xrec);
-            db.UpdateItem(xrec);
+            saveError = null;
+            try
+            {
+                XElement result = db.UpdateItem(xrec);
+                if (result.Name.LocalName == "error")
+                    saveError = "Не удалось сохранить запись: " + result.Value;
+            }
+            catch (IOException)
+            {
+                saveError = "Запись временно занята. Изменения не сохранены; повторите попытку.";
+            }
+            catch (InvalidOperationException ex) when (
+                ex.Message.StartsWith("Factoria Fog state changed", StringComparison.Ordinal))
+            {
+                saveError = "Данные изменены другим экземпляром приложения. " +
+                    "Обновите страницу перед повторным сохранением.";
+            }
         }
     }
 
