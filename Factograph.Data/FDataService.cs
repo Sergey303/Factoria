@@ -376,6 +376,12 @@ namespace Factograph.Data
             new FileStream(FogWriterLockPath,
                 FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
 
+        // Shared readers exclude an active Factoria writer. Enumerables must
+        // be materialized before releasing this lease.
+        private FileStream AcquireFogReadLease() =>
+            new FileStream(FogWriterLockPath,
+                FileMode.OpenOrCreate, FileAccess.Read, FileShare.Read);
+
         private void EnsurePendingFogRecovered()
         {
             if (!File.Exists(PendingFogCommitPath)) return;
@@ -772,13 +778,15 @@ namespace Factograph.Data
         // Доступ ка базе данных
         public IEnumerable<XElement> SearchByName(string ss)
         {
+            using var lease = AcquireFogReadLease();
             CheckWriterGeneration();
-            return adapter.SearchByName(ss);
+            return adapter.SearchByName(ss).ToArray();
         }
         public IEnumerable<XElement> SearchByWords(string ss)
         {
+            using var lease = AcquireFogReadLease();
             CheckWriterGeneration();
-            return adapter.SearchByWords(ss);
+            return adapter.SearchByWords(ss).ToArray();
         }
         
         public int gibibCount = 0;
@@ -787,6 +795,7 @@ namespace Factograph.Data
 
         public XElement GetItemByIdBasic(string id, bool addinverse)
         {
+            using var lease = AcquireFogReadLease();
             CheckWriterGeneration();
             var val = adapter.GetItemByIdBasic(id, addinverse);
             gibibCount++;
@@ -821,26 +830,38 @@ namespace Factograph.Data
 
         public XElement GetItemById(string id, XElement format)
         {
+            using var lease = AcquireFogReadLease();
             CheckWriterGeneration();
             return adapter.GetItemById(id, format);
         }
         public IEnumerable<XElement> GetAll()
         {
+            using var lease = AcquireFogReadLease();
             CheckWriterGeneration();
-            return adapter.GetAll();
+            return adapter.GetAll().ToArray();
         }
         public XElement UpdateItem(XElement item)
         {
+            ArgumentNullException.ThrowIfNull(item);
+            // Hold one exclusive lease from the initial read through publication.
+            // Otherwise two updates could merge against the same stale record.
+            using var writerLease = AcquireFogWriteLease();
             CheckWriterGeneration();
+            EnsurePendingFogRecovered();
+            return UpdateItemCore(item);
+        }
+
+        private XElement UpdateItemCore(XElement item)
+        {
             string id = item.Attribute(ONames.rdfabout)?.Value;
             if (id == null)
             {  // точно не апдэйт
-                return PutItem(item);
+                return PutItemCore(item);
             }
             else
             { // возможно update
                 XElement old = adapter.GetItemByIdBasic(id, false);
-                if (old == null) return PutItem(item);
+                if (old == null) return PutItemCore(item);
                 // добавляем старые, которых нет. Особенность в том, что старые - в запросном формате, новые - в базовом. 
                 IEnumerable<XElement> adding = old.Elements()
                     .Select(oe =>
@@ -878,7 +899,7 @@ namespace Factograph.Data
                 //    else if (el.Name == "direct") subel.Add(new XAttribute(ONames.rdfresource, el.Element("record").Attribute("id").Value));
                 //    return subel;
                 //}));
-                return PutItem(nitem);
+                return PutItemCore(nitem);
             }
         }
         public bool HasWritabeFogForUser(string? user)
@@ -1115,8 +1136,9 @@ namespace Factograph.Data
 
         public IEnumerable<Tuple<string, int, object>> SearchWordsWCR(string line)
         {
+            using var lease = AcquireFogReadLease();
             CheckWriterGeneration();
-            return adapter.SearchWordsWCR(line);
+            return adapter.SearchWordsWCR(line).ToArray();
         }
     }
 }
