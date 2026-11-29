@@ -11,17 +11,19 @@ internal sealed class ServiceWorkspace : IDisposable
     internal static readonly XNamespace Rdf = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
     private readonly string _path;
     internal readonly string FogPath;
+    internal readonly string SecondFogPath;
     internal readonly string LogPath;
     internal string PendingPath => Path.Combine(_path, ".fog-index-pending");
     internal string WriterLockPath => Path.Combine(_path, ".fog-writer.lock");
 
-    internal ServiceWorkspace(bool writable = true)
+    internal ServiceWorkspace(bool writable = true, bool multipleFogs = false)
     {
         _path = Path.Combine(Path.GetTempPath(), "factoria-contract-tests-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_path);
         string db = Path.Combine(_path, "storage");
         Directory.CreateDirectory(db);
         FogPath = Path.Combine(_path, "source.fog");
+        SecondFogPath = Path.Combine(_path, "second.fog");
         LogPath = Path.Combine(_path, "logfile_put.txt");
         new XElement(Rdf + "RDF",
             new XAttribute(XNamespace.Xmlns + "rdf", Rdf.NamespaceName),
@@ -30,10 +32,19 @@ internal sealed class ServiceWorkspace : IDisposable
             new XAttribute("counter", "10"),
             Item("alice", "Alice", "ORCHARD", "bob"),
             Item("bob", "Bob", "RIVER")).Save(FogPath);
+        if (multipleFogs)
+            new XElement(Rdf + "RDF",
+                new XAttribute(XNamespace.Xmlns + "rdf", Rdf.NamespaceName),
+                new XAttribute("owner", "second-owner"),
+                new XAttribute("prefix", "second-"),
+                new XAttribute("counter", "20"),
+                Item("cross", "Cross", "CROSSWORD", "bob")).Save(SecondFogPath);
         new XElement("config",
             new XElement("database", new XAttribute("connectionstring",
                 "rr:" + db + Path.DirectorySeparatorChar)),
-            new XElement("LoadFog", new XAttribute("write", writable ? "yes" : "no"), FogPath)
+            new XElement("LoadFog", new XAttribute("write", writable ? "yes" : "no"), FogPath),
+            multipleFogs ? new XElement("LoadFog",
+                new XAttribute("write", "yes"), SecondFogPath) : null
             ).Save(Path.Combine(_path, "config.xml"));
         new XElement("Ontology").Save(Path.Combine(_path, "ontology.xml"));
     }
