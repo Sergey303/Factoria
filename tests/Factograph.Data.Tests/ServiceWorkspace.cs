@@ -12,11 +12,12 @@ internal sealed class ServiceWorkspace : IDisposable
     private readonly string _path;
     internal readonly string FogPath;
     internal readonly string SecondFogPath;
+    internal readonly string CassetteFogPath;
     internal readonly string LogPath;
     internal string PendingPath => Path.Combine(_path, ".fog-index-pending");
     internal string WriterLockPath => Path.Combine(_path, ".fog-writer.lock");
 
-    internal ServiceWorkspace(bool writable = true, bool multipleFogs = false)
+    internal ServiceWorkspace(bool writable = true, bool multipleFogs = false, bool withCassette = false)
     {
         _path = Path.Combine(Path.GetTempPath(), "factoria-contract-tests-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_path);
@@ -24,6 +25,7 @@ internal sealed class ServiceWorkspace : IDisposable
         Directory.CreateDirectory(db);
         FogPath = Path.Combine(_path, "source.fog");
         SecondFogPath = Path.Combine(_path, "second.fog");
+        CassetteFogPath = Path.Combine(_path, "cassette-a", "meta", "cassette-a_current.fog");
         LogPath = Path.Combine(_path, "logfile_put.txt");
         new XElement(Rdf + "RDF",
             new XAttribute(XNamespace.Xmlns + "rdf", Rdf.NamespaceName),
@@ -39,12 +41,33 @@ internal sealed class ServiceWorkspace : IDisposable
                 new XAttribute("prefix", "second-"),
                 new XAttribute("counter", "20"),
                 Item("cross", "Cross", "CROSSWORD", "bob")).Save(SecondFogPath);
+        if (withCassette)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(CassetteFogPath)!);
+            string originals = Path.Combine(_path, "cassette-a", "originals", "2026");
+            Directory.CreateDirectory(originals);
+            new XElement(Rdf + "RDF",
+                new XAttribute(XNamespace.Xmlns + "rdf", Rdf.NamespaceName),
+                new XAttribute("owner", "cassette-owner"),
+                new XAttribute("prefix", "cassette-"),
+                new XAttribute("counter", "1"),
+                Item("cassette-root", "CassetteRoot", "CASSETTEBASE", "alice"))
+                .Save(CassetteFogPath);
+            new XElement(Rdf + "RDF",
+                new XAttribute(XNamespace.Xmlns + "rdf", Rdf.NamespaceName),
+                new XAttribute("owner", "cassette-owner"),
+                Item("cassette-original", "CassetteOriginal", "ORIGINALWORD", "bob"))
+                .Save(Path.Combine(originals, "original.fog"));
+        }
         new XElement("config",
             new XElement("database", new XAttribute("connectionstring",
                 "rr:" + db + Path.DirectorySeparatorChar)),
             new XElement("LoadFog", new XAttribute("write", writable ? "yes" : "no"), FogPath),
             multipleFogs ? new XElement("LoadFog",
-                new XAttribute("write", "yes"), SecondFogPath) : null
+                new XAttribute("write", "yes"), SecondFogPath) : null,
+            withCassette ? new XElement("LoadCassette",
+                new XAttribute("write", "yes"),
+                Path.Combine(_path, "cassette-a")) : null
             ).Save(Path.Combine(_path, "config.xml"));
         new XElement("Ontology").Save(Path.Combine(_path, "ontology.xml"));
     }
