@@ -105,6 +105,36 @@ public sealed class Stage5Stage6ContractTests
     }
 
     [Fact]
+    public void Partial_update_preserves_preexisting_direct_reference()
+    {
+        using var workspace = new ServiceWorkspace();
+        IFDataService service = workspace.Open();
+        Assert.Contains(service.GetItemByIdBasic("bob", true)
+            .Descendants("record"),
+            x => (string?)x.Attribute("id") == "alice");
+
+        service.UpdateItem(new XElement(ServiceWorkspace.O + "person",
+            new XAttribute("owner", "test-owner"),
+            new XAttribute(ServiceWorkspace.Rdf + "about", "alice"),
+            new XElement(ServiceWorkspace.O + "name", "AliceOnlyNameChanged")));
+
+        XElement alice = XElement.Load(workspace.FogPath).Elements()
+            .Single(x => (string?)x.Attribute(ServiceWorkspace.Rdf + "about") == "alice");
+        Assert.Equal("bob", (string?)alice.Element(ServiceWorkspace.O + "knows")
+            ?.Attribute(ServiceWorkspace.Rdf + "resource"));
+        Assert.Contains(service.GetItemByIdBasic("bob", true)
+            .Descendants("record"),
+            x => (string?)x.Attribute("id") == "alice");
+        service.Close();
+
+        service = workspace.Open();
+        Assert.Contains(service.GetItemByIdBasic("bob", true)
+            .Descendants("record"),
+            x => (string?)x.Attribute("id") == "alice");
+        service.Close();
+    }
+
+    [Fact]
     public void Cassette_current_and_originals_are_loaded_and_writes_preserve_other_sources()
     {
         using var workspace = new ServiceWorkspace(withCassette: true);
