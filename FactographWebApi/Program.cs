@@ -10,6 +10,34 @@ builder.Services.AddSingleton<Factograph.Data.IFDataService, Factograph.Data.FDa
 
 var app = builder.Build();
 
+// A concurrent Factoria writer or an obsolete service instance must never
+// be reported as HTTP 200 (or exposed as an unhandled 500).
+app.Use(async (context, next) =>
+{
+    try
+    {
+        await next();
+    }
+    catch (IOException) when (context.Request.Path.StartsWithSegments("/xml"))
+    {
+        if (context.Response.HasStarted) throw;
+        context.Response.Clear();
+        context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        context.Response.Headers.RetryAfter = "1";
+        await context.Response.WriteAsync("Factoria data temporarily unavailable; retry.");
+    }
+    catch (InvalidOperationException ex) when (
+        context.Request.Path.StartsWithSegments("/xml") &&
+        ex.Message.StartsWith("Factoria Fog state changed", StringComparison.Ordinal))
+    {
+        if (context.Response.HasStarted) throw;
+        context.Response.Clear();
+        context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        context.Response.Headers.RetryAfter = "1";
+        await context.Response.WriteAsync("Factoria data instance is stale; restart the service.");
+    }
+});
+
 
 //app.MapGet("/", () => "Hello World!");
 app.MapGet("/", () => Results.Content(
@@ -147,3 +175,5 @@ public class MimeResult : IResult
         }
     }
 }
+// Exposes the minimal API entry point to integration tests.
+public partial class Program { }
