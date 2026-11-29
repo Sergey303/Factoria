@@ -878,9 +878,16 @@ namespace Factograph.Data
                         {
                             int pos = prop_value.LastIndexOf('/');
                             XName xn = XName.Get(prop_value.Substring(pos + 1), prop_value.Substring(0, pos + 1));
+                            if (oe.Name == "direct")
+                            {
+                                string? targetId = oe.Element("record")?.Attribute("id")?.Value;
+                                return targetId == null ? null : new XElement(xn,
+                                    new XAttribute(ONames.rdfresource, targetId));
+                            }
+                            if (oe.Name != "field") return null;
                             return new XElement(xn,
                                 lang == null ? null : new XAttribute("{http://www.w3.org/XML/1998/namespace}lang", lang),
-                                oe.Value); // Добавляем старый
+                                oe.Value); // Preserve existing literal field.
                         }
                     });
                 XElement nitem = new XElement(item.Name, item.Attributes(), item.Elements(), adding);
