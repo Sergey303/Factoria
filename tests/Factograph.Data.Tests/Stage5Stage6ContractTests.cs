@@ -105,6 +105,121 @@ public sealed class Stage5Stage6ContractTests
     }
 
     [Fact]
+    public void Cassette_current_and_originals_are_loaded_and_writes_preserve_other_sources()
+    {
+        using var workspace = new ServiceWorkspace(withCassette: true);
+        IFDataService service = workspace.Open();
+        Assert.Single(service.Cassettes);
+        Assert.True(service.HasWritabeFogForUser("cassette-owner"));
+        Assert.True(ServiceWorkspace.ContainsId(
+            service.SearchByWords("CASSETTEBASE"), "cassette-root"));
+        Assert.True(ServiceWorkspace.ContainsId(
+            service.SearchByWords("ORIGINALWORD"), "cassette-original"));
+
+        var addition = ServiceWorkspace.OwnedItem(
+            "cassette-new", "CassetteNew", "CASSETTENEWWORD", "bob");
+        addition.SetAttributeValue("owner", "cassette-owner");
+        service.PutItem(addition);
+        Assert.Contains(XElement.Load(workspace.CassetteFogPath).Elements(),
+            x => (string?)x.Attribute(ServiceWorkspace.Rdf + "about") == "cassette-new");
+        Assert.DoesNotContain(XElement.Load(workspace.FogPath).Elements(),
+            x => (string?)x.Attribute(ServiceWorkspace.Rdf + "about") == "cassette-new");
+
+        service.Close();
+        service = workspace.Open();
+        Assert.True(ServiceWorkspace.ContainsId(
+            service.SearchByWords("CASSETTENEWWORD"), "cassette-new"));
+        Assert.True(ServiceWorkspace.ContainsId(
+            service.SearchByWords("ORIGINALWORD"), "cassette-original"));
+        service.Close();
+    }
+
+    [Fact]
+    public void Multi_Fog_deletion_removes_cross_source_inverse_link_after_reopen()
+    {
+        using var workspace = new ServiceWorkspace(multipleFogs: true);
+        IFDataService service = workspace.Open();
+        Assert.True(ServiceWorkspace.ContainsId(
+            service.SearchByWords("CROSSWORD"), "cross"));
+        service.PutItem(new XElement("delete",
+            new XAttribute("owner", "second-owner"),
+            new XAttribute(ServiceWorkspace.Rdf + "about", "cross")));
+        Assert.Null(service.GetItemByIdBasic("cross", false));
+        Assert.DoesNotContain(service.GetItemByIdBasic("bob", true)
+            .Descendants("record"),
+            x => (string?)x.Attribute("id") == "cross");
+        service.Close();
+
+        service = workspace.Open();
+        Assert.Null(service.GetItemByIdBasic("cross", false));
+        Assert.False(ServiceWorkspace.ContainsId(
+            service.SearchByWords("CROSSWORD"), "cross"));
+        Assert.DoesNotContain(service.GetItemByIdBasic("bob", true)
+            .Descendants("record"),
+            x => (string?)x.Attribute("id") == "cross");
+        service.Close();
+    }
+
+    [Fact]
+    public void Seeded_stateful_create_update_delete_sequences_match_Fog_and_public_queries()
+    {
+        using var workspace = new ServiceWorkspace();
+        IFDataService service = workspace.Open();
+        var random = new Random(23071);
+        var expected = new Dictionary<string, (string Name, string Word)>();
+        for (int step = 0; step < 75; step++)
+        {
+            int slot = random.Next(12);
+            string id = "model-" + slot;
+            bool delete = random.Next(5) == 0;
+            if (delete)
+            {
+                service.PutItem(new XElement("delete",
+                    new XAttribute("owner", "test-owner"),
+                    new XAttribute(ServiceWorkspace.Rdf + "about", id)));
+                expected.Remove(id);
+            }
+            else
+            {
+                string name = "Person" + step;
+                string word = "UNIQUEWORD" + step;
+                service.PutItem(ServiceWorkspace.OwnedItem(id, name, word, "bob"));
+                expected[id] = (name, word);
+            }
+
+            if (step % 15 != 14) continue;
+            foreach (var pair in expected)
+            {
+                Assert.NotNull(service.GetItemByIdBasic(pair.Key, false));
+                Assert.True(ServiceWorkspace.ContainsId(
+                    service.SearchByName(pair.Value.Name), pair.Key));
+                Assert.True(ServiceWorkspace.ContainsId(
+                    service.SearchByWords(pair.Value.Word), pair.Key));
+            }
+            service.Close();
+            service = workspace.Open();
+            foreach (var pair in expected)
+                Assert.True(ServiceWorkspace.ContainsId(
+                    service.SearchByWords(pair.Value.Word), pair.Key));
+        }
+
+        XElement persisted = XElement.Load(workspace.FogPath);
+        foreach (var pair in expected)
+        {
+            Assert.Contains(persisted.Elements(),
+                x => (string?)x.Attribute(ServiceWorkspace.Rdf + "about") == pair.Key
+                     && x.Element(ServiceWorkspace.O + "name")?.Value == pair.Value.Name);
+        }
+        for (int slot = 0; slot < 12; slot++)
+        {
+            string id = "model-" + slot;
+            if (!expected.ContainsKey(id))
+                Assert.Null(service.GetItemByIdBasic(id, false));
+        }
+        service.Close();
+    }
+
+    [Fact]
     public void Two_Fog_sources_have_independent_owners_and_consistent_cross_references()
     {
         using var workspace = new ServiceWorkspace(multipleFogs: true);
