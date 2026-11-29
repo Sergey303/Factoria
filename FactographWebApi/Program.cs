@@ -6,7 +6,17 @@ using System.Xml.Linq;
 using System.Runtime.CompilerServices;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddSingleton<Factograph.Data.IFDataService, Factograph.Data.FDataService>();
+// Resolve data files relative to the application's web root, not to the
+// process working directory. Preserve the on-disk Ontology.xml case on Linux.
+builder.Services.AddSingleton<Factograph.Data.IFDataService>(_ =>
+{
+    string webRoot = builder.Environment.WebRootPath
+        ?? Path.Combine(builder.Environment.ContentRootPath, "wwwroot");
+    return new Factograph.Data.FDataService(
+        webRoot.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar,
+        Path.Combine(webRoot, "Ontology.xml"),
+        Path.Combine(webRoot, "dictionary.zip"));
+});
 
 var app = builder.Build();
 
