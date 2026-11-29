@@ -188,3 +188,33 @@ transactional snapshots. Reader and writer access on an already-open
 service can fail fast; callers should handle that result and retry or
 reopen as appropriate. These tests establish the stated interface behavior,
 not support for arbitrary concurrent direct-adapter access.
+
+## Web API HTTP and Blazor application checks
+
+`tests/FactographWebApi.Tests/` uses
+`Microsoft.AspNetCore.Mvc.Testing` to boot the actual minimal API pipeline
+with an isolated real `FDataService`. The tests assert the XML search and
+portrait response and a **503 Service Unavailable** when the backing service
+is blocked by an active writer or its generation is stale.
+
+Run:
+
+```sh
+dotnet test tests/FactographWebApi.Tests/FactographWebApi.Tests.csproj -c Release
+dotnet build SypBlazor/SypBlazor.csproj -c Release
+```
+
+The fast GitHub workflow runs both, along with the existing service and
+RRAdapter tests. The API uses its web root to resolve the
+case-sensitive `Ontology.xml` and config rather than assuming the current
+working directory.
+
+`SypBlazor/Pages/Index.razor` displays an explicit warning when a save
+is blocked or the service instance is stale. Existing edits are not claimed
+to have been saved on such failures.
+
+**Remaining limitations:** no browser-driven Blazor hand test or bUnit test
+for those UI warnings; `SypBlazor`'s other write entry points and
+`DocsController` multi-operation actions may need a larger refactor for
+request-level transactional behavior. Application-level retries must not
+blindly repeat a write that could already have been published.
