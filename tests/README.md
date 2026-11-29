@@ -156,3 +156,35 @@ not at arbitrary bytes of a file write, system power loss, or concurrent
 external writers. A commit published to Fog but killed before journal append
 may be recoverable from Fog while absent from diagnostic `logfile_put.txt`.
 There is no guarantee of durable, complete audit history.
+
+## Stage 5 and Stage 6: concurrency and multi-Fog semantics
+
+`tests/Factograph.Data.Tests/Stage5Stage6ContractTests.cs` contains
+deterministic public-interface checks:
+
+- Stage 5 holds the writer at `after-fog` or `after-index`, then
+  verifies that reads cannot access partially published state. Active
+  writers make readers fail fast with `IOException` rather than block.
+- `UpdateItem` now takes one exclusive writer lease **before** reading the
+  old record and retains it through publication. Concurrent updates fail
+  fast instead of silently overwriting each other's changes. A partial
+  update also preserves existing `rdf:resource` direct references.
+- Stage 6 uses two writable Fog files with different owners and
+  cross-source links, plus one cassette fixture containing a writable
+  current Fog and a read-loaded `originals/2026` Fog.
+- Cross-source deletion, inverse links, source-specific ownership and
+  reopening are checked. A seeded model of 75 create/update/delete
+  operations checks public reads, search indexes, and Fog persistence
+  periodically across service reopenings.
+
+All test sources live under unique temporary directories; nothing reads
+production cassettes or inspects Polar.DB physical files.
+
+**Known limits:** `IFDataService.GetAdapter()` exposes the lower-level
+adapter directly, so calls that bypass the service do not participate in
+this Factoria-level read/write lease. Previously obtained lazy enumerations
+or composite methods making several separate service calls are not
+transactional snapshots. Reader and writer access on an already-open
+service can fail fast; callers should handle that result and retry or
+reopen as appropriate. These tests establish the stated interface behavior,
+not support for arbitrary concurrent direct-adapter access.
