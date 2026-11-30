@@ -10,7 +10,7 @@ Polar.DB binary-file compatibility here.
   with isolated Fog/config/ontology files. Tests do not inspect Polar.DB files.
 - `tests/RRAdapter.Integration/`: existing dependency-light console smoke
   suite for the adapter, large synthetic data sets, and controlled process stops.
-- `Factoria.Tests.sln`: both test projects and their production dependency.
+- `Factoria.Tests.sln`: xUnit projects, the RRAdapter console runner and their production dependencies.
 
 The contract fixture creates a unique directory in the system temporary folder,
 containing a writable Fog, minimal ontology, configuration, and fresh `rr:`
@@ -19,7 +19,7 @@ cassette paths are referenced.
 
 ## Run locally
 
-With .NET 8 SDK and runtime:
+With the .NET 10 SDK and runtime:
 
 ```sh
 dotnet test Factoria.Tests.sln -c Release
@@ -29,12 +29,7 @@ dotnet run --project tests/RRAdapter.Integration/RRAdapter.Integration.csproj -c
 The console project is not a VSTest project: `dotnet test Factoria.Tests.sln`
 discovers xUnit contracts; run the RRAdapter executable separately.
 
-On a machine with only .NET 10 runtime installed, enable major roll-forward:
-
-```sh
-DOTNET_ROLL_FORWARD=Major dotnet test Factoria.Tests.sln -c Release
-DOTNET_ROLL_FORWARD=Major dotnet tests/RRAdapter.Integration/bin/Release/net8.0/RRAdapter.Integration.dll
-```
+The solution targets .NET 10; no .NET 8 runtime or roll-forward is required.
 
 For extended RRAdapter regression:
 

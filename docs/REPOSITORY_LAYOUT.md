@@ -24,7 +24,7 @@ CI, ссылки и оглавление. Git не хранит отдельны
 Для проверки из корня репозитория:
 
 ```sh
-git show --format= --name-status --find-renames=100% a04c5fd
+git show --format= --name-status --find-renames=100% 7f91c93
 # История прежнего документа теперь доступна по новому пути:
 git log --follow -- docs/apps/CassConsoleApp.md
 git log --follow -- docs/apps/SypBlazor.md

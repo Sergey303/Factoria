@@ -5,7 +5,7 @@ It creates a unique temporary `rr:` database, tests FOG loading, primary-key loo
 name/word/inverse indexes, updates, tombstones and repeated reopen, then deletes that
 one temporary directory. It never uses the application's real cassette paths.
 
-Run from the repository root with a compatible .NET 8 runtime:
+Run from the repository root with the .NET 10 runtime:
 
 ```sh
 dotnet run --project tests/RRAdapter.Integration/RRAdapter.Integration.csproj -c Release
@@ -15,8 +15,7 @@ This repository intentionally does not test binary compatibility between old
 Polar.DB 2.1.0 and the current 3.1.1. Internal database-file tests belong to
 the Polar.DB repository; this suite checks Factoria-level contracts.
 
-On a machine with only the .NET 10 runtime installed, run the built DLL with
-`DOTNET_ROLL_FORWARD=Major dotnet <path-to-test-dll>` instead of using its apphost.
+The test runner targets .NET 10 and requires no runtime roll-forward.
 
 ## Larger dataset and abrupt-process-stop regression (stage 3)
 
@@ -34,8 +33,7 @@ process *without* calling `RRAdapter.Close()`, and verifies recovery on two open
 The crash test covers abrupt termination **after successful Flush**, not power loss,
 corruption mid-write, multiple writers, or durability of unflushed operations.
 
-On a machine lacking the .NET 8 runtime, compile with an available SDK and run
-`DOTNET_ROLL_FORWARD=Major dotnet tests/RRAdapter.Integration/bin/Release/net8.0/RRAdapter.Integration.dll stage3-all 12000`.
+The compiled runner is at `tests/RRAdapter.Integration/bin/Release/net10.0/RRAdapter.Integration.dll`.
 The runner never reads the application's configured production cassette paths.
 
 The GitHub Actions fast workflow runs the small RRAdapter regression.
