@@ -6,6 +6,6 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../Factograph.Data/Factograph.Data.csproj" />
+    <ProjectReference Include="../../src/Factograph.Data/Factograph.Data.csproj" />
   </ItemGroup>
 </Project>

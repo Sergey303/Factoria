@@ -13,6 +13,6 @@
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.11" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../../FactographWebApi/FactographWebApi.csproj" />
+    <ProjectReference Include="../../src/FactographWebApi/FactographWebApi.csproj" />
   </ItemGroup>
 </Project>

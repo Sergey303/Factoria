@@ -201,7 +201,7 @@ Run:
 
 ```sh
 dotnet test tests/FactographWebApi.Tests/FactographWebApi.Tests.csproj -c Release
-dotnet build SypBlazor/SypBlazor.csproj -c Release
+dotnet build src/SypBlazor/SypBlazor.csproj -c Release
 ```
 
 The fast GitHub workflow runs both, along with the existing service and
@@ -209,7 +209,7 @@ RRAdapter tests. The API uses its web root to resolve the
 case-sensitive `Ontology.xml` and config rather than assuming the current
 working directory.
 
-`SypBlazor/Pages/Index.razor` displays an explicit warning when a save
+`src/SypBlazor/Pages/Index.razor` displays an explicit warning when a save
 is blocked or the service instance is stale. Existing edits are not claimed
 to have been saved on such failures.
 

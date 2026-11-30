@@ -11,12 +11,9 @@ Run from the repository root with a compatible .NET 8 runtime:
 dotnet run --project tests/RRAdapter.Integration/RRAdapter.Integration.csproj -c Release
 ```
 
-For a cross-version compatibility experiment, compile this same test harness in an
-isolated checkout of Factoria before the Polar.DB upgrade (with Polar.DB 2.1.0), and
-run its DLL with `seed-legacy /tmp/factoria-rradapter-integration/legacy-case`.
-Then run the new 3.1.1-linked test DLL with `verify-legacy` and the same directory.
-The test deliberately retains that *synthetic* directory between these two steps.
-Do not point the modes at a real cassette or database.
+This repository intentionally does not test binary compatibility between old
+Polar.DB 2.1.0 and the current 3.1.1. Internal database-file tests belong to
+the Polar.DB repository; this suite checks Factoria-level contracts.
 
 On a machine with only the .NET 10 runtime installed, run the built DLL with
 `DOTNET_ROLL_FORWARD=Major dotnet <path-to-test-dll>` instead of using its apphost.
@@ -41,8 +38,6 @@ On a machine lacking the .NET 8 runtime, compile with an available SDK and run
 `DOTNET_ROLL_FORWARD=Major dotnet tests/RRAdapter.Integration/bin/Release/net8.0/RRAdapter.Integration.dll stage3-all 12000`.
 The runner never reads the application's configured production cassette paths.
 
-The GitHub Actions workflow `.github/workflows/rradapter-integration.yml` runs
-both the small regression suite and the 12,000-record crash/reopen suite for
-changes to the adapter or its tests. For cross-version coverage, build the harness
-in a separate pre-upgrade checkout and run `stage3-seed <test-path> 5000` against
-`Polar.DB 2.1.0`, then `stage3-verify <test-path> 5000` using `3.1.1`.
+The GitHub Actions fast workflow runs the small RRAdapter regression.
+The extended workflow runs Stage 3 and Stage 4 (real killed-child recovery)
+nightly and by manual dispatch; see [the test overview](../README.md).

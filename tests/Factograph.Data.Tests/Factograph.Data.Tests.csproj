@@ -12,6 +12,6 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../../Factograph.Data/Factograph.Data.csproj" />
+    <ProjectReference Include="../../src/Factograph.Data/Factograph.Data.csproj" />
   </ItemGroup>
 </Project>

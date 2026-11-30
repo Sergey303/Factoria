@@ -3,39 +3,39 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 18
 VisualStudioVersion = 18.4.11626.88 stable
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ConsoleTest", "ConsoleTest\ConsoleTest.csproj", "{8DE2C4EE-133A-4F5C-A302-FCF05BA211BC}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ConsoleTest", "src\ConsoleTest\ConsoleTest.csproj", "{8DE2C4EE-133A-4F5C-A302-FCF05BA211BC}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SypBlazor", "SypBlazor\SypBlazor.csproj", "{6953A2C4-42F7-4AC7-9D15-8821CF3BC312}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SypBlazor", "src\SypBlazor\SypBlazor.csproj", "{6953A2C4-42F7-4AC7-9D15-8821CF3BC312}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Factograph.Data", "Factograph.Data\Factograph.Data.csproj", "{1654E18D-FF37-4056-A90D-2563BB89A383}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Factograph.Data", "src\Factograph.Data\Factograph.Data.csproj", "{1654E18D-FF37-4056-A90D-2563BB89A383}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Publicuem2", "Publicuem2\Publicuem2.csproj", "{7452736D-B1FB-41A1-A041-B4F1DB562DBD}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Publicuem2", "src\Publicuem2\Publicuem2.csproj", "{7452736D-B1FB-41A1-A041-B4F1DB562DBD}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CassConsoleApp", "CassConsoleApp\CassConsoleApp.csproj", "{5F7D8DEA-7F87-4BF1-8B7E-B43C60EDFDF3}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CassConsoleApp", "src\CassConsoleApp\CassConsoleApp.csproj", "{5F7D8DEA-7F87-4BF1-8B7E-B43C60EDFDF3}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Soran1957", "Soran1957\Soran1957.csproj", "{3CBC44C5-67B7-4033-9933-27F388587A03}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Soran1957", "src\Soran1957\Soran1957.csproj", "{3CBC44C5-67B7-4033-9933-27F388587A03}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "S1957", "S1957\S1957.csproj", "{0A9B38F2-DCF6-4191-AC56-E06B9986E2FF}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "S1957", "src\S1957\S1957.csproj", "{0A9B38F2-DCF6-4191-AC56-E06B9986E2FF}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Factograph", "Factograph\Factograph.csproj", "{E88305D3-0141-44BF-99A2-428F0B09ADDF}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Factograph", "src\Factograph\Factograph.csproj", "{E88305D3-0141-44BF-99A2-428F0B09ADDF}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "FactographSbor", "FactographSbor\FactographSbor.csproj", "{3EECB76D-148F-4412-84EC-583E2DE5D9A9}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "FactographSbor", "src\FactographSbor\FactographSbor.csproj", "{3EECB76D-148F-4412-84EC-583E2DE5D9A9}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CassCorrect", "CassCorrect\CassCorrect.csproj", "{4DD4F083-BBD3-4FF7-9AEE-95AC158837E4}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CassCorrect", "src\CassCorrect\CassCorrect.csproj", "{4DD4F083-BBD3-4FF7-9AEE-95AC158837E4}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "FactographWebApi", "FactographWebApi\FactographWebApi.csproj", "{CC7DC105-EA38-4271-9F3E-91C628E27118}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "FactographWebApi", "src\FactographWebApi\FactographWebApi.csproj", "{CC7DC105-EA38-4271-9F3E-91C628E27118}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Uno", "Uno\Uno.csproj", "{7CAEF068-2991-44E1-80B5-1B99A2841EAA}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Uno", "src\Uno\Uno.csproj", "{7CAEF068-2991-44E1-80B5-1B99A2841EAA}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Tres", "Tres\Tres.csproj", "{0C5EF68C-80D8-83B9-6435-971AB7D005E3}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Tres", "src\Tres\Tres.csproj", "{0C5EF68C-80D8-83B9-6435-971AB7D005E3}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CUtils", "CUtils\CUtils.csproj", "{D30B30E5-C5A8-45E0-A2A3-B760474A1825}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CUtils", "src\CUtils\CUtils.csproj", "{D30B30E5-C5A8-45E0-A2A3-B760474A1825}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OpenA", "OpenA\OpenA.csproj", "{25B58D05-6959-3F31-9850-A7D62763A39E}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OpenA", "src\OpenA\OpenA.csproj", "{25B58D05-6959-3F31-9850-A7D62763A39E}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OpenAr", "OpenAr\OpenAr.csproj", "{091B52D0-50B9-47DF-9B1A-FC4A6F5C884D}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OpenAr", "src\OpenAr\OpenAr.csproj", "{091B52D0-50B9-47DF-9B1A-FC4A6F5C884D}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OpenArc", "OpenArc\OpenArc.csproj", "{6437023C-F7DF-A8A1-C771-C3256EEC75BF}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OpenArc", "src\OpenArc\OpenArc.csproj", "{6437023C-F7DF-A8A1-C771-C3256EEC75BF}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
