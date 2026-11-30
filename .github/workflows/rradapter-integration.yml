@@ -4,17 +4,17 @@ on:
   push:
     branches: [main]
     paths:
-      - 'Factograph.Data/**'
-      - 'FactographWebApi/**'
-      - 'SypBlazor/**'
+      - 'src/Factograph.Data/**'
+      - 'src/FactographWebApi/**'
+      - 'src/SypBlazor/**'
       - 'tests/**'
       - 'Factoria.Tests.sln'
       - '.github/workflows/rradapter-integration.yml'
   pull_request:
     paths:
-      - 'Factograph.Data/**'
-      - 'FactographWebApi/**'
-      - 'SypBlazor/**'
+      - 'src/Factograph.Data/**'
+      - 'src/FactographWebApi/**'
+      - 'src/SypBlazor/**'
       - 'tests/**'
       - 'Factoria.Tests.sln'
       - '.github/workflows/rradapter-integration.yml'
@@ -36,7 +36,7 @@ jobs:
       - name: Web API HTTP integration tests
         run: dotnet test tests/FactographWebApi.Tests/FactographWebApi.Tests.csproj --configuration Release --verbosity minimal
       - name: Build SypBlazor application
-        run: dotnet build SypBlazor/SypBlazor.csproj --configuration Release --verbosity minimal
+        run: dotnet build src/SypBlazor/SypBlazor.csproj --configuration Release --verbosity minimal
       - name: Build RRAdapter smoke suite
         run: dotnet build tests/RRAdapter.Integration/RRAdapter.Integration.csproj --configuration Release
       - name: RRAdapter smoke regressions
