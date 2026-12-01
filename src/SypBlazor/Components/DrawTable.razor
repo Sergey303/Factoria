@@ -10,6 +10,10 @@
 }
 @if (Trees != null && Trees.Count() > 0)
 {
+    @if (!string.IsNullOrEmpty(saveError))
+    {
+        <div role="alert" class="alert alert-warning">@saveError</div>
+    }
     <table class="mat-elevation-z5 bor" style="">
         @* Построение ряда заголовков *@
         <tr class="bor">
@@ -200,19 +204,42 @@
 
     }
 
+    private string? saveError;
+
     private async Task OnCancelEdit()
     {
+        saveError = null;
         erecord = null;
         etree = null;
         await onCancel.InvokeAsync();
     }
     private async Task OnOkEdit(Rec rec)
     {
-        FixRecordChanges(rec); 
+        saveError = null;
+        try
+        {
+            XElement? result = FixRecordChanges(rec);
+            if (result == null || result.Name.LocalName == "error")
+            {
+                saveError = "Не удалось сохранить запись: " + (result?.Value ?? "нет данных");
+                return;
+            }
+        }
+        catch (IOException)
+        {
+            saveError = "Запись временно занята. Изменения не сохранены; повторите попытку.";
+            return;
+        }
+        catch (InvalidOperationException ex) when (
+            ex.Message.StartsWith("Factoria Fog state changed", StringComparison.Ordinal))
+        {
+            saveError = "Данные изменены другим экземпляром приложения. " +
+                "Перезагрузите приложение перед повторным сохранением.";
+            return;
+        }
         erecord = null;
         etree = null;
         await onOk.InvokeAsync();
-        //StateHasChanged();
     }
     private async Task DelItemClick(string? id)
     {
@@ -355,7 +382,7 @@
         StateHasChanged();
     }
 
-    private void FixRecordChanges(Rec rec)
+    private XElement? FixRecordChanges(Rec rec)
     {
         if (rec != null && rec.Id != null && user != null)
         {
@@ -393,8 +420,9 @@
                 }).Where(x => x != null),
                 null);
             //db.PutItem(xrec);
-            db.UpdateItem(xrec);
+            return db.UpdateItem(xrec);
         }
+        return null;
     }
 
 

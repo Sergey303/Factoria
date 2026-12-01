@@ -17,6 +17,20 @@ containing a writable Fog, minimal ontology, configuration, and fresh `rr:`
 storage. Each test owns and deletes only its own directory. No production
 cassette paths are referenced.
 
+## Browser E2E (SypBlazor)
+
+A real Chromium/Playwright browser test, using an isolated synthetic Fog and
+an isolated RRAdapter database, is documented in
+[SypBlazor.E2E/README.md](SypBlazor.E2E/README.md).
+Run it on `rdc-project` with:
+
+```sh
+bash tests/SypBlazor.E2E/run.sh
+```
+
+The browser run is intentionally separate from the xUnit and RRAdapter
+suite and does not access production cassette files.
+
 ## Run locally
 
 With the .NET 10 SDK and runtime:
