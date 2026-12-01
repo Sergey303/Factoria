@@ -20,6 +20,7 @@
 - [Оглавление документации](docs/README.md)
 - [История изменения структуры и проверка `git log --follow`](docs/REPOSITORY_LAYOUT.md)
 - [Миграция проектов на .NET 10](docs/DOTNET10_MIGRATION.md)
+- [Восстановимый журнал операций Factoria](docs/DURABLE_OPERATION_JOURNAL.md)
 - [Тесты и правила запуска](tests/README.md)
 
 ```sh

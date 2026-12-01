@@ -36,8 +36,8 @@ dotnet --version
 dotnet test Factoria.Tests.sln -c Release
 dotnet build Factoria.sln -c Release
 dotnet build src/CManager/CManager.csproj -c Release
-dotnet run --project tests/RRAdapter.Integration/RRAdapter.Integration.csproj -c Release -- stage3-all 12000
-dotnet run --project tests/RRAdapter.Integration/RRAdapter.Integration.csproj -c Release -- stage4-all
+dotnet run --project tests/RRAdapter.Integration/RRAdapter.Integration.csproj -c Release -- adapter-stress-all 12000
+dotnet run --project tests/RRAdapter.Integration/RRAdapter.Integration.csproj -c Release -- fog-recovery-all
 ```
 
 Для .NET 10 требуется соответствующий runtime в окружении запуска. Прежние

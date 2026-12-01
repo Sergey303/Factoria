@@ -5,7 +5,7 @@ using Xunit;
 namespace Factograph.Data.Tests;
 
 /// <summary>Concurrent public-service contracts and multi-source Fog behavior.</summary>
-public sealed class Stage5Stage6ContractTests
+public sealed class ServiceConsistencyContractTests
 {
     [Theory]
     [InlineData("after-fog")]

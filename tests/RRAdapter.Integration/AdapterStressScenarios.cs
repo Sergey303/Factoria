@@ -1,7 +1,7 @@
 using System.Xml.Linq;
 using Factograph.Data.Adapters;
 
-internal static class Stage3Scenarios
+internal static class AdapterStressScenarios
 {
     private const string Ontology = "http://fogid.net/o/";
     private const string Rdf = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
@@ -34,20 +34,20 @@ internal static class Stage3Scenarios
     public static void Run(string[] args)
     {
         if (args.Length != 3 || !int.TryParse(args[2], out int count) || count is < 100 or > 50000)
-            throw new ArgumentException("stage3-seed|verify|crash-write|crash-verify path recordCount(100..50000)");
+            throw new ArgumentException("adapter-stress-seed|verify|crash-write|crash-verify path recordCount(100..50000)");
         string path = Path.GetFullPath(args[1]);
         string root = Path.GetFullPath(Path.Combine(Path.GetTempPath(), Root)) + Path.DirectorySeparatorChar;
         if (!path.StartsWith(root, StringComparison.Ordinal) || path == root)
             throw new ArgumentException("Refusing to open a database outside the dedicated test directory");
         Directory.CreateDirectory(path);
-        Console.WriteLine($"STAGE3 mode={args[0]} count={count} path={path}");
+        Console.WriteLine($"ADAPTER_STRESS mode={args[0]} count={count} path={path}");
         switch (args[0])
         {
-            case "stage3-seed": Seed(path, count); break;
-            case "stage3-verify": Verify(path, count); break;
-            case "stage3-crash-write": CrashWrite(path, count); break;
-            case "stage3-crash-verify": CrashVerify(path, count); break;
-            default: throw new ArgumentException("Unknown stage3 mode");
+            case "adapter-stress-seed": Seed(path, count); break;
+            case "adapter-stress-verify": Verify(path, count); break;
+            case "adapter-stress-crash-write": CrashWrite(path, count); break;
+            case "adapter-stress-crash-verify": CrashVerify(path, count); break;
+            default: throw new ArgumentException("Unknown adapter-stress mode");
         }
     }
 
@@ -60,7 +60,7 @@ internal static class Stage3Scenarios
         a.FinishFillDb(_ => { });
         Check(a.GetRecord(Id(count - 1)) is not null, "bulk seed last primary key");
         a.Close();
-        Console.WriteLine("STAGE3_SEEDED");
+        Console.WriteLine("ADAPTER_STRESS_SEEDED");
     }
 
     private static void Verify(string path, int count)
@@ -86,7 +86,7 @@ internal static class Stage3Scenarios
         Check(!a.SearchByName(Name(1, "Archive")).Any(), "bulk stale name excluded");
         Check(a.GetInverseRecords(Id(0)).Count() == count - 1, "bulk inverse links survive reopen");
         a.Close();
-        Console.WriteLine("STAGE3_BULK_PASSED");
+        Console.WriteLine("ADAPTER_STRESS_BULK_PASSED");
     }
 
     private static void CrashWrite(string path, int count)
@@ -94,7 +94,7 @@ internal static class Stage3Scenarios
         var a = Open(path);
         for (int i = 1; i < count && i <= 100; i++)
             a.PutItem(Item(i, "Crash", "CRASHDURABLEWORD"));
-        Console.WriteLine("STAGE3_CRASH_READY");
+        Console.WriteLine("ADAPTER_STRESS_CRASH_READY");
         Console.Out.Flush();
         Thread.Sleep(Timeout.Infinite); // supervisor must send SIGKILL, not a clean Close
     }
@@ -112,6 +112,6 @@ internal static class Stage3Scenarios
         a = Open(path);
         Check(a.SearchByWords("CRASHDURABLEWORD").Count() == changed, "second reopen after crash");
         a.Close();
-        Console.WriteLine("STAGE3_CRASH_RECOVERY_PASSED");
+        Console.WriteLine("ADAPTER_STRESS_CRASH_RECOVERY_PASSED");
     }
 }

@@ -78,6 +78,8 @@ namespace Factograph.Data
         public void Init()
         {
             recoveredPendingFog = false;
+            uncleanAudit = false;
+            operationJournal = new OperationAuditJournal(path);
             observedFogGeneration = ReadFogGeneration();
             // Создание словаря если есть файл zaliznyak_shortform.zip
             //if (File.Exists(path + "zaliznyak_shortform.zip"))
@@ -171,24 +173,25 @@ namespace Factograph.Data
                 adapter.Init(connectionstring);
                 if (XConfig != null) PrepareFogs(XConfig);
 
-                // An interrupted Factoria write may have published Fog without
-                // updating the derived adapter state. Prefer Fog as authority.
-                if (File.Exists(PendingFogCommitPath))
+                // Reconcile all durable audit prepares under the same writer
+                // lease used by normal mutations. An orphaned prepare can exist
+                // even if the process died before creating the pending marker.
+                using (var recoveryLease = AcquireFogWriteLease())
                 {
-                    using var recoveryLease = AcquireFogWriteLease();
-                    // Another writer could have finished while we waited.
-                    if (File.Exists(PendingFogCommitPath))
+                    bool pending = File.Exists(PendingFogCommitPath);
+                    var reconciled = OperationJournal.Reconcile();
+                    if (pending || reconciled.Changed)
                     {
+                        // Fog is authoritative; only the public adapter contract
+                        // is used to rebuild derived indexes.
                         Load();
                         PublishFogGeneration();
-                        File.Delete(PendingFogCommitPath);
+                        if (pending) File.Delete(PendingFogCommitPath);
+                        observedFogGeneration = ReadFogGeneration();
+                        directreload = false;
+                        nodatabase = false;
+                        recoveredPendingFog = true;
                     }
-                    observedFogGeneration = ReadFogGeneration();
-                    // Skip adapter recovery: Load already rebuilt the indexes.
-                    // Do not return here: log path and other Init state follow.
-                    directreload = false;
-                    nodatabase = false;
-                    recoveredPendingFog = true;
                 }
 
                 if (adapter.nodatabase) nodatabase = true;
@@ -327,6 +330,10 @@ namespace Factograph.Data
         }
         private string putlogfilename = null;
         private bool recoveredPendingFog;
+        private bool uncleanAudit;
+        private OperationAuditJournal? operationJournal;
+        private OperationAuditJournal OperationJournal =>
+            operationJournal ??= new OperationAuditJournal(path);
         // Only callable by the test harness. Production runs with no checkpoint.
         internal Action<string>? CommitCheckpointForTests { get; set; }
         private void CommitCheckpoint(string stage) =>
@@ -384,28 +391,27 @@ namespace Factograph.Data
 
         private void EnsurePendingFogRecovered()
         {
-            if (!File.Exists(PendingFogCommitPath)) return;
+            if (!File.Exists(PendingFogCommitPath) && !uncleanAudit) return;
 
-            // Rebuild from the original Fog sources through the adapter
-            // contract. Never interpret or repair Polar.DB physical files.
+            // The caller holds the exclusive writer lease. Resolve the audit
+            // first so a published Fog operation cannot disappear from history.
+            OperationJournal.Reconcile();
             Load();
             PublishFogGeneration();
-            File.Delete(PendingFogCommitPath);
+            if (File.Exists(PendingFogCommitPath)) File.Delete(PendingFogCommitPath);
             observedFogGeneration = ReadFogGeneration();
+            uncleanAudit = false;
             // A previous adapter update may have failed after Fog publication.
-            // Drop every cached source so the next write starts from disk.
             foreach (FogInfo source in fogs)
                 source.fogx = null;
         }
 
-        private void BeginFogCommit()
+        private void BeginFogCommit(string operationId)
         {
-            // An existing marker denotes an unfinished previous write.
-            EnsurePendingFogRecovered();
             using var file = new FileStream(PendingFogCommitPath,
                 FileMode.CreateNew, FileAccess.Write, FileShare.None);
-            byte[] content = System.Text.Encoding.UTF8.GetBytes("fog-index-v1");
-            file.Write(content, 0, content.Length);
+            byte[] content = System.Text.Encoding.UTF8.GetBytes("factoria-audit-v1:" + operationId);
+            file.Write(content);
             file.Flush(flushToDisk: true);
         }
         public void Close()
@@ -848,20 +854,26 @@ namespace Factograph.Data
             using var writerLease = AcquireFogWriteLease();
             CheckWriterGeneration();
             EnsurePendingFogRecovered();
-            return UpdateItemCore(item);
+            var (key, requestHash) = GetIdempotency(item);
+            if (key != null)
+            {
+                XElement? replay = OperationJournal.FindCommitted(key, requestHash!);
+                if (replay != null) return replay;
+            }
+            return UpdateItemCore(item, key, requestHash);
         }
 
-        private XElement UpdateItemCore(XElement item)
+        private XElement UpdateItemCore(XElement item, string? key, string? requestHash)
         {
             string id = item.Attribute(ONames.rdfabout)?.Value;
             if (id == null)
             {  // точно не апдэйт
-                return PutItemCore(item);
+                return PutItemCore(item, key, requestHash);
             }
             else
             { // возможно update
                 XElement old = adapter.GetItemByIdBasic(id, false);
-                if (old == null) return PutItemCore(item);
+                if (old == null) return PutItemCore(item, key, requestHash);
                 // добавляем старые, которых нет. Особенность в том, что старые - в запросном формате, новые - в базовом. 
                 IEnumerable<XElement> adding = old.Elements()
                     .Select(oe =>
@@ -906,7 +918,7 @@ namespace Factograph.Data
                 //    else if (el.Name == "direct") subel.Add(new XAttribute(ONames.rdfresource, el.Element("record").Attribute("id").Value));
                 //    return subel;
                 //}));
-                return PutItemCore(nitem);
+                return PutItemCore(nitem, key, requestHash);
             }
         }
         public bool HasWritabeFogForUser(string? user)
@@ -914,16 +926,40 @@ namespace Factograph.Data
             if (user == null) return false;
             return fogs.Any(f => f.owner == user && f.writable);
         }
+        /// <summary>
+        /// Optional {urn:factoria:audit:v1}idempotencyKey attribute is a GUID
+        /// (N format). Repeating exactly the same request returns the original
+        /// committed result without writing a second Fog/audit operation.
+        /// </summary>
         public XElement PutItem(XElement item)
         {
             ArgumentNullException.ThrowIfNull(item);
             using var writerLease = AcquireFogWriteLease();
             CheckWriterGeneration();
-            return PutItemCore(item);
+            EnsurePendingFogRecovered();
+            var (key, requestHash) = GetIdempotency(item);
+            if (key != null)
+            {
+                XElement? replay = OperationJournal.FindCommitted(key, requestHash!);
+                if (replay != null) return replay;
+            }
+            return PutItemCore(item, key, requestHash);
         }
 
-        private XElement PutItemCore(XElement item)
+        private static (string? key, string? requestHash) GetIdempotency(XElement item)
         {
+            string? key = item.Attribute(OperationAuditJournal.IdempotencyAttribute)?.Value;
+            if (key is null) return (null, null);
+            if (!Guid.TryParseExact(key, "N", out _))
+                throw new ArgumentException("Factoria idempotencyKey must be a GUID in N format.");
+            return (key, OperationAuditJournal.HashRequest(item));
+        }
+
+        private XElement PutItemCore(XElement item, string? key, string? requestHash)
+        {
+            // The key is a transport-level request identifier, not an RDF
+            // field. Store it only in the durable operation journal.
+            item.Attribute(OperationAuditJournal.IdempotencyAttribute)?.Remove();
             // RRAdapter cannot yet apply a multi-record substitute atomically.
             // Reject before modifying the in-memory Fog tree, writing the source
             // file or appending a log entry; otherwise source and index diverge.
@@ -1051,40 +1087,75 @@ namespace Factograph.Data
             }
             else pendingFog.Add(nitem);
 
-            // Fail before publishing Fog or updating the index if the
-            // required journal cannot even be opened. This is a preflight
-            // check, not a cross-file transaction or a guarantee against
-            // subsequent disk/write failures.
+            // Legacy logfile_put.txt remains diagnostic only. Keep its open
+            // preflight (existing callers rely on it) but never treat it as the
+            // complete, authoritative history of published Fog operations.
             using Stream log = File.Open(putlogfilename, FileMode.Append, FileAccess.Write);
+            string transactionId = Guid.NewGuid().ToString("N");
+            // An audit marker in the Fog root disambiguates identical updates:
+            // even a no-op write has a unique, checkable published identity.
+            pendingFog.SetAttributeValue(
+                XName.Get("lastOperation", OperationAuditJournal.LastOperationNamespace),
+                transactionId);
 
-            // Durable intent precedes publication. A crash or failure after
-            // this point forces a rebuild from Fog before further writes.
-            BeginFogCommit();
-            SaveFogAtomically(pendingFog, fi.pth);
-            CommitCheckpoint("after-fog");
-
-            // Сохраняем в базе данных
-            adapter.PutItem(nitem);
-            fi.fogx = pendingFog;
-            CommitCheckpoint("after-index");
-
-            // Сохраняем в логе
-            using (TextWriter tw = new StreamWriter(log, System.Text.Encoding.UTF8))
+            // Stage and sync the prospective Fog *before* writing the durable
+            // prepare entry; only a prepared, checksummed operation may publish.
+            string temporary = StageFog(pendingFog, fi.pth);
+            try
             {
-                tw.WriteLine(nitem.ToString());
-            }
-            CommitCheckpoint("after-journal");
+                var journal = OperationJournal;
+                string beforeHash = OperationAuditJournal.Sha256OfFile(fi.pth);
+                string afterHash = OperationAuditJournal.Sha256OfFile(temporary);
+                uncleanAudit = true;
+                var prepared = journal.Prepare(fi.pth, temporary, owner, beforeHash, afterHash,
+                    nitem.ToString(SaveOptions.DisableFormatting), transactionId,
+                    key, requestHash);
+                CommitCheckpoint("after-audit-prepare");
+                BeginFogCommit(transactionId);
+                CommitCheckpoint("after-pending-marker");
+                PublishStagedFog(temporary, fi.pth);
+                CommitCheckpoint("after-fog");
 
-            PublishFogGeneration();
-            File.Delete(PendingFogCommitPath);
-            observedFogGeneration = ReadFogGeneration();
-            return new XElement(nitem);
+                adapter.PutItem(nitem);
+                fi.fogx = pendingFog;
+                CommitCheckpoint("after-index");
+
+                // This sync is the durable audit commit boundary. If it fails,
+                // the pending marker remains and reopen reconciles from Fog.
+                journal.Commit(prepared);
+                CommitCheckpoint("after-audit-commit");
+
+                // Only a compatibility/diagnostic log: failure to append must
+                // not turn an already committed audit operation into a failure.
+                try
+                {
+                    using var tw = new StreamWriter(log, System.Text.Encoding.UTF8,
+                        bufferSize: 1024, leaveOpen: true);
+                    tw.WriteLine(nitem.ToString());
+                    tw.Flush();
+                    log.Flush();
+                    if (log is FileStream f) f.Flush(flushToDisk: true);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    Console.Error.WriteLine("Factoria diagnostic logfile_put.txt append failed: " + e.Message);
+                }
+                CommitCheckpoint("after-journal");
+
+                PublishFogGeneration();
+                CommitCheckpoint("after-generation");
+                File.Delete(PendingFogCommitPath);
+                observedFogGeneration = ReadFogGeneration();
+                uncleanAudit = false;
+                return new XElement(nitem);
+            }
+            finally
+            {
+                if (File.Exists(temporary)) File.Delete(temporary);
+            }
         }
 
-
-        // Replace the whole Fog document, never truncate its published file in
-        // place. Temp and destination share a directory/filesystem.
-        private static void SaveFogAtomically(XElement document, string destination)
+        private static string StageFog(XElement document, string destination)
         {
             string temporary = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
@@ -1095,17 +1166,19 @@ namespace Factograph.Data
                     document.Save(stream);
                     stream.Flush(flushToDisk: true);
                 }
-
-                if (File.Exists(destination))
-                    File.Replace(temporary, destination, null);
-                else
-                    File.Move(temporary, destination);
+                return temporary;
             }
-            finally
+            catch
             {
-                if (File.Exists(temporary))
-                    File.Delete(temporary);
+                if (File.Exists(temporary)) File.Delete(temporary);
+                throw;
             }
+        }
+
+        private static void PublishStagedFog(string temporary, string destination)
+        {
+            if (File.Exists(destination)) File.Replace(temporary, destination, null);
+            else File.Move(temporary, destination);
         }
 
         private static (string owner, string prefix, string counter) ReadFogAttributes(string pth)

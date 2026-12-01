@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Reflection;
 
-internal static class Stage3Runner
+internal static class AdapterStressRunner
 {
     private static string Dll => Assembly.GetExecutingAssembly().Location;
 
@@ -11,9 +11,9 @@ internal static class Stage3Runner
         string stdout = p.StandardOutput.ReadToEnd();
         p.WaitForExit();
         Console.WriteLine(stdout);
-        if (p.ExitCode != 0 || !stdout.Contains(mode == "stage3-seed" ? "STAGE3_SEEDED" :
-                mode == "stage3-verify" ? "STAGE3_BULK_PASSED" : "STAGE3_CRASH_RECOVERY_PASSED"))
-            throw new Exception($"Stage3 subprocess {mode} failed, exit={p.ExitCode}");
+        if (p.ExitCode != 0 || !stdout.Contains(mode == "adapter-stress-seed" ? "ADAPTER_STRESS_SEEDED" :
+                mode == "adapter-stress-verify" ? "ADAPTER_STRESS_BULK_PASSED" : "ADAPTER_STRESS_CRASH_RECOVERY_PASSED"))
+            throw new Exception($"AdapterStress subprocess {mode} failed, exit={p.ExitCode}");
     }
 
     private static Process NewChild(string mode, string database, int count)
@@ -33,7 +33,7 @@ internal static class Stage3Runner
 
     private static void CrashChild(string database, int count)
     {
-        using var child = NewChild("stage3-crash-write", database, count);
+        using var child = NewChild("adapter-stress-crash-write", database, count);
         try
         {
             bool ready = false;
@@ -45,7 +45,7 @@ internal static class Stage3Runner
                 string? line = reading.Result;
                 if (line == null) break;
                 Console.WriteLine(line);
-                if (line == "STAGE3_CRASH_READY") { ready = true; break; }
+                if (line == "ADAPTER_STRESS_CRASH_READY") { ready = true; break; }
             }
             if (!ready) throw new Exception("Child exited before committing crash data");
             child.Kill();
@@ -62,15 +62,15 @@ internal static class Stage3Runner
     {
         if (count is < 100 or > 50000) throw new ArgumentOutOfRangeException(nameof(count));
         string root = Path.Combine(Path.GetTempPath(), "factoria-rradapter-integration");
-        string db = Path.Combine(root, "stage3-" + Guid.NewGuid().ToString("N"));
+        string db = Path.Combine(root, "adapter-stress-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(db);
         try
         {
-            Child("stage3-seed", db, count);
-            Child("stage3-verify", db, count);
+            Child("adapter-stress-seed", db, count);
+            Child("adapter-stress-verify", db, count);
             CrashChild(db, count);
-            Child("stage3-crash-verify", db, count);
-            Console.WriteLine("STAGE3_ALL_PASSED");
+            Child("adapter-stress-crash-verify", db, count);
+            Console.WriteLine("ADAPTER_STRESS_ALL_PASSED");
         }
         finally
         {

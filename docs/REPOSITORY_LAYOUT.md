@@ -42,8 +42,8 @@ git log --follow -- src/Factograph.Data/Factograph.Data.csproj
 dotnet test Factoria.Tests.sln -c Release
 dotnet build src/SypBlazor/SypBlazor.csproj -c Release
 dotnet run --project tests/RRAdapter.Integration/RRAdapter.Integration.csproj -c Release
-dotnet run --project tests/RRAdapter.Integration/RRAdapter.Integration.csproj -c Release -- stage3-all 12000
-dotnet run --project tests/RRAdapter.Integration/RRAdapter.Integration.csproj -c Release -- stage4-all
+dotnet run --project tests/RRAdapter.Integration/RRAdapter.Integration.csproj -c Release -- adapter-stress-all 12000
+dotnet run --project tests/RRAdapter.Integration/RRAdapter.Integration.csproj -c Release -- fog-recovery-all
 ```
 
 Старые приложения могут требовать внешние кассеты, конфигурацию и платформенные

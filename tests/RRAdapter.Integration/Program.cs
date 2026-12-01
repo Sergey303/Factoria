@@ -1,27 +1,39 @@
 using Factograph.Data.Adapters;
 using System.Xml.Linq;
 
-if (args.Length == 1 && args[0] == "stage4-all")
+if (args.Length == 1 && args[0] == "audit-crash-recovery")
 {
-    Stage4FactoriaCrash.RunAll();
+    OperationAuditCrashTests.RunAll();
     return;
 }
 
-if (args.Length == 3 && args[0] == "stage4-child")
+if (args.Length == 3 && args[0] == "audit-child")
 {
-    Stage4FactoriaCrash.RunChild(args[1], args[2]);
+    OperationAuditCrashTests.RunChild(args[1], args[2]);
     return;
 }
 
-if (args.Length == 2 && args[0] == "stage3-all")
+if (args.Length == 1 && args[0] == "fog-recovery-all")
 {
-    Stage3Runner.RunAll(int.Parse(args[1]));
+    FogRecoveryCrashTests.RunAll();
     return;
 }
 
-if (args.Length > 0 && args[0].StartsWith("stage3-", StringComparison.Ordinal))
+if (args.Length == 3 && args[0] == "fog-recovery-child")
 {
-    Stage3Scenarios.Run(args);
+    FogRecoveryCrashTests.RunChild(args[1], args[2]);
+    return;
+}
+
+if (args.Length == 2 && args[0] == "adapter-stress-all")
+{
+    AdapterStressRunner.RunAll(int.Parse(args[1]));
+    return;
+}
+
+if (args.Length > 0 && args[0].StartsWith("adapter-stress-", StringComparison.Ordinal))
+{
+    AdapterStressScenarios.Run(args);
     return;
 }
 

@@ -7,10 +7,10 @@ using Factograph.Data;
 /// Real process-termination tests for Factoria-owned commit boundaries.
 /// Never opens or modifies Polar.DB's physical files directly.
 /// </summary>
-internal static class Stage4FactoriaCrash
+internal static class FogRecoveryCrashTests
 {
-    private const string RootName = "factoria-stage4-crash";
-    private const string Owner = "stage4-owner";
+    private const string RootName = "factoria-fog-recovery-crash";
+    private const string Owner = "fog-recovery-owner";
     private const string RecordId = "crashed-record";
     private const string Word = "KILLEDPROCESSWORD";
     private static readonly XNamespace O = "http://fogid.net/o/";
@@ -25,7 +25,7 @@ internal static class Stage4FactoriaCrash
         string canonical = Path.GetFullPath(path);
         if (!canonical.StartsWith(SafeRoot, StringComparison.Ordinal) ||
             canonical == SafeRoot.TrimEnd(Path.DirectorySeparatorChar))
-            throw new ArgumentException("Stage 4 accepts only its isolated test directories");
+            throw new ArgumentException("Fog crash recovery accepts only its isolated test directories");
         return canonical;
     }
 
@@ -47,7 +47,7 @@ internal static class Stage4FactoriaCrash
         new XElement(Rdf + "RDF",
             new XAttribute(XNamespace.Xmlns + "rdf", Rdf.NamespaceName),
             new XAttribute("owner", Owner),
-            new XAttribute("prefix", "stage4-"),
+            new XAttribute("prefix", "fog-recovery-"),
             new XAttribute("counter", "1"),
             new XElement(O + "person",
                 new XAttribute(Rdf + "about", "target"),
@@ -73,7 +73,7 @@ internal static class Stage4FactoriaCrash
         service.CommitCheckpointForTests = actual =>
         {
             if (actual != stage) return;
-            Console.WriteLine("STAGE4_READY " + stage);
+            Console.WriteLine("FOG_RECOVERY_READY " + stage);
             Console.Out.Flush();
             Thread.Sleep(Timeout.Infinite);
         };
@@ -97,7 +97,7 @@ internal static class Stage4FactoriaCrash
             RedirectStandardError = true
         };
         info.ArgumentList.Add(Dll);
-        info.ArgumentList.Add("stage4-child");
+        info.ArgumentList.Add("fog-recovery-child");
         info.ArgumentList.Add(path);
         info.ArgumentList.Add(stage);
         info.Environment["DOTNET_ROLL_FORWARD"] = "Major";
@@ -111,7 +111,7 @@ internal static class Stage4FactoriaCrash
                 if (!line.Wait(TimeSpan.FromSeconds(15)))
                     throw new TimeoutException("Timed out waiting for stage " + stage);
                 if (line.Result is null) break;
-                if (line.Result == "STAGE4_READY " + stage)
+                if (line.Result == "FOG_RECOVERY_READY " + stage)
                 {
                     reached = true;
                     break;
@@ -184,6 +184,6 @@ internal static class Stage4FactoriaCrash
                     Directory.Delete(path, recursive: true);
             }
         }
-        Console.WriteLine("STAGE4_ALL_PASSED");
+        Console.WriteLine("FOG_RECOVERY_ALL_PASSED");
     }
 }

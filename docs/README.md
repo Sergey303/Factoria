@@ -22,5 +22,6 @@
 
 - [Принципы структуры репозитория и сохранения истории](REPOSITORY_LAYOUT.md)
 - [Миграция всех проектов на .NET 10](DOTNET10_MIGRATION.md)
+- [Надёжный журнал операций и восстановление](DURABLE_OPERATION_JOURNAL.md)
 - [Контрактные, интеграционные и аварийные тесты](../tests/README.md)
 - [RRAdapter: запуск специальных проверок](../tests/RRAdapter.Integration/README.md)

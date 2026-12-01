@@ -160,7 +160,9 @@ public sealed class IFDataServiceContractTests
         }
         Assert.Equal(original, File.ReadAllText(workspace.FogPath));
         Assert.Equal(originalLog, File.ReadAllText(workspace.LogPath));
-        Assert.True(File.Exists(workspace.PendingPath));
+        // The staged write failed before the durable prepare and before
+        // creating a pending marker; no recovery marker is necessary.
+        Assert.False(File.Exists(workspace.PendingPath));
 
         service.PutItem(ServiceWorkspace.OwnedItem(
             "success", "Recovered", "RECOVEREDWRITE"));
