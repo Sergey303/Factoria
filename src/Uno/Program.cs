@@ -149,7 +149,12 @@ app.MapGet("~/view/{id?}", (HttpRequest request, string? id) =>
 
     // Соберем страницу из поиска и портрета
     string page = $@"<!DOCTYPE html>
-<html><head> <meta charset='utf-8'> <link rel='stylesheet' type='text/css' href='/css/Site.css' > </link> </head>
+<html>
+<head> 
+    <meta charset='utf-8'> 
+    <link rel='stylesheet' type='text/css' href='/css/Site.css' > </link>
+    <base href='~/' /> 
+</head>
     <body>
         {SearchPanel(request)}
         {BuildPortrait(id, null, 2)}

@@ -22,7 +22,7 @@ partial class Program
     public static void Main10()
     {
         Console.WriteLine("Start FactographData inverse index.");
-        string wwwpath = "../../../wwwroot/"; // Это для запуска через dotnet
+        string wwwpath = "wwwroot/"; // Это для запуска через dotnet
         Factograph.Data.IFDataService db = new Factograph.Data.FDataService(wwwpath, wwwpath + "Ontology_iis-v14.xml", wwwpath + "zaliznyak_shortform.zip");
         db.Reload(); // Это действие необходимо если меняется набор кассет
 

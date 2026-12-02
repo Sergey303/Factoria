@@ -22,17 +22,17 @@ namespace CManager
         public CM_Window()
         {
             this.exeBase = new DirectoryInfo(".").FullName;
-            CassetteExtension.App_Bin_Path = this.exeBase + "/../App_Bin/";
+            CassetteExtension.App_Bin_Path = this.exeBase + "/App_Bin/";
             InitializeComponent();
             LoadIcons();
 
-            rotateCW.Content = new Image() { Source = new BitmapImage(new Uri(exeBase + "/../icons/RotCW.bmp")) };
+            rotateCW.Content = new Image() { Source = new BitmapImage(new Uri(exeBase + "/icons/RotCW.bmp")) };
             rotateCW.Click += new RoutedEventHandler(rotateCW_Click);
-            rotateCCW.Content = new Image() { Source = new BitmapImage(new Uri(exeBase + "/../icons/RotCCW.bmp")) };
+            rotateCCW.Content = new Image() { Source = new BitmapImage(new Uri(exeBase + "/icons/RotCCW.bmp")) };
             rotateCCW.Click += new RoutedEventHandler(rotateCCW_Click);
-            changeOriginal.Content = new Image() { Source = new BitmapImage(new Uri(exeBase + "/../icons/Change.bmp")) };
+            changeOriginal.Content = new Image() { Source = new BitmapImage(new Uri(exeBase + "/icons/Change.bmp")) };
             changeOriginal.Click += new RoutedEventHandler(changeOriginal_Click);
-            makeDeepZoom.Content = new Image() { Source = new BitmapImage(new Uri(exeBase + "/../icons/scanner_m.jpg")) };
+            makeDeepZoom.Content = new Image() { Source = new BitmapImage(new Uri(exeBase + "/icons/scanner_m.jpg")) };
             makeDeepZoom.Click += new RoutedEventHandler(makeDeepZoom_Click);
             runOriginal.Click += new RoutedEventHandler(runOriginal_Click);
 
@@ -127,20 +127,20 @@ namespace CManager
         {
             try
             {
-                iconDocumentLarge = MakeImageSourceFromFile(exeBase + "/../icons/document.jpg");
-                iconPhotoLarge = MakeImageSourceFromFile(exeBase + "/../icons/photo.jpg");
-                iconVideoLarge = MakeImageSourceFromFile(exeBase + "/../icons/video.jpg");
-                iconAudioLarge = MakeImageSourceFromFile(exeBase + "/../icons/audio.jpg");
-                iconClosedFolderLarge = MakeImageSourceFromFile(exeBase + "/../icons/ClosedFolder100.bmp");
-                iconScannerLarge = MakeImageSourceFromFile(exeBase + "/../icons/scanner.bmp");
+                iconDocumentLarge = MakeImageSourceFromFile(exeBase + "/icons/document.jpg");
+                iconPhotoLarge = MakeImageSourceFromFile(exeBase + "/icons/photo.jpg");
+                iconVideoLarge = MakeImageSourceFromFile(exeBase + "/icons/video.jpg");
+                iconAudioLarge = MakeImageSourceFromFile(exeBase + "/icons/audio.jpg");
+                iconClosedFolderLarge = MakeImageSourceFromFile(exeBase + "/icons/ClosedFolder100.bmp");
+                iconScannerLarge = MakeImageSourceFromFile(exeBase + "/icons/scanner.bmp");
 
-                iconClosedFolderSmall = MakeImageSourceFromFile(exeBase + "/../icons/TreeClosed.bmp");
-                iconOpenFolderSmall = MakeImageSourceFromFile(exeBase + "/../icons/TreeOpen.bmp");
-                iconDocumentSmall = MakeImageSourceFromFile(exeBase + "/../icons/Document_small.bmp");
-                iconPhotoSmall = MakeImageSourceFromFile(exeBase + "/../icons/Photo_small.bmp");
-                iconVideoSmall = MakeImageSourceFromFile(exeBase + "/../icons/Video_small.bmp");
-                iconAudioSmall = MakeImageSourceFromFile(exeBase + "/../icons/Audio_small.bmp");
-                iconUnknownSmall = MakeImageSourceFromFile(exeBase + "/../icons/Doc_unknown_small.bmp");
+                iconClosedFolderSmall = MakeImageSourceFromFile(exeBase + "/icons/TreeClosed.bmp");
+                iconOpenFolderSmall = MakeImageSourceFromFile(exeBase + "/icons/TreeOpen.bmp");
+                iconDocumentSmall = MakeImageSourceFromFile(exeBase + "/icons/Document_small.bmp");
+                iconPhotoSmall = MakeImageSourceFromFile(exeBase + "/icons/Photo_small.bmp");
+                iconVideoSmall = MakeImageSourceFromFile(exeBase + "/icons/Video_small.bmp");
+                iconAudioSmall = MakeImageSourceFromFile(exeBase + "/icons/Audio_small.bmp");
+                iconUnknownSmall = MakeImageSourceFromFile(exeBase + "/icons/Doc_unknown_small.bmp");
             }
             catch(Exception ex)
             {
