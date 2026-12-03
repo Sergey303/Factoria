@@ -876,15 +876,15 @@
                     string? ite_id = ite.Id;
                     var ite_name_el = ite.GetText("http://fogid.net/o/name");
                     string ite_name = ite_name_el == null ? "noname" : ite_name_el;
-                    //if (collection_depth == 0 && ite_name.StartsWith("Исходные материалы")) { continue; }
+                    if (ite_name.StartsWith("Исходные материалы")) { continue; }
                     <li><a href="?id=@ite_id">@ite_name</a></li>
                 }
             </ul>
         }
         <br /> 
 
-        @* =============== Документы =============== *@
-        @if (documents.Count() > 0)
+        @* =============== Документы (старый вариант, новый - следующий) =============== *@
+        @if (false && documents.Count() > 0)
         {
             <div class="heading3">
                 <h3>Коллекция содержит документы</h3>
@@ -975,6 +975,134 @@
                 }
             </table>
         }
+        @* =============== Документы (новый вариант с управляемой сортировкой) =============== *@
+        if (documents.Count() > 0)
+        {
+            string reload = "?id=" + m.id;
+            if (m.eid != null) reload += "&eid=" + m.eid;
+            IEnumerable<Rec> sorted_documents = Enumerable.Empty<Rec>();
+            if (m.sm == "date")
+            {
+                sorted_documents = documents.OrderBy(d => d.GetStr("http://fogid.net/o/from-date"));
+            }
+            else
+            {
+                sorted_documents = documents.OrderBy(d => d.GetText("http://fogid.net/o/name"));
+            }
+
+            <div class="heading3">
+                <h3>Коллекция содержит документы</h3>
+            </div>
+
+            <table cellpadding="0" cellspacing="0" border="0" width="100%" class="info-docs">
+                <tr>
+                    <th width="16%">
+                        @if (m.sm == "date")
+                        {
+                            <spam>Дата</spam>
+                            <img src="img/ico-sort-down.gif" alt="" />
+                        }
+                        else
+                        {
+                            reload += "&sm=date";
+                            <a href="@reload">Дата</a>
+                        }
+                    </th>
+                    <th width="60%" class="th-document-name">
+                        @if (m.sm == "name")
+                        {
+                            <spam>Имя</spam>
+                            <img src="img/ico-sort-down.gif" alt="" />
+                        }
+                        else
+                        {
+                            reload += "&sm=name";
+                            <a href="@reload">Имя</a>
+                        }
+                    </th>
+                    <th width="25%">Автор&nbsp;&nbsp;=>&nbsp;&nbsp;Адресат</th>
+                </tr>
+                @foreach (Rec ite in sorted_documents)
+                {
+                    var ite_name_el = ite.GetText("http://fogid.net/o/name");
+                    string ite_name = ite_name_el == null ? "noname" : ite_name_el;
+                    var fd_el = ite.GetStr("http://fogid.net/o/from-date");
+                    string fd = fd_el == null ? "" : fd_el;
+                    string? ite_id = ite.Id;
+                    var d_el = ite.GetText("http://fogid.net/o/description");
+                    string d = d_el == null ? "" : d_el;
+                    if (d.Length > 78) { d = d.Substring(0, 78); }
+                    RRecord? rRecord = m.db.GetRRecord(ite_id, true);
+                    var au_receps = rRecord?.Props.Where(p => p is RInverseLink && p.Prop == "http://fogid.net/o/adoc")
+                        .Cast<RInverseLink>()
+                        .Select(ri => m.db.GetRRecord(ri.Source, false))
+                        .Where(rr => rr != null)
+                        .Cast<RRecord>()
+                        .Select(rr => new
+                        {
+                            aurec = rr.GetDirect("http://fogid.net/o/author"),
+                            spec = rr.GetField("http://fogid.net/o/authority-specificator")
+                        })
+                    .ToArray();
+                    var authors = au_receps?
+                        .Where(pa => pa.spec == "author" || pa.spec == "out-org")
+                        .Select(pa => pa.aurec)
+                        .Where(x => x != null)
+                        .Cast<RRecord>()
+                        .ToArray();
+
+                    var recipients = au_receps?
+                        .Where(pa => pa.spec == "recipient" || pa.spec == "in-org")
+                        .Select(pa => pa.aurec)
+                        .Where(x => x != null)
+                        .Cast<RRecord>()
+                        .ToArray();
+
+                    <tr valign="top">
+                        <td width="15%">@fd</td>
+                        <td width="60%" class="norma">
+                            <!--			<a href="Portrait.cshtml?id=@ite_id"><img src="img/icon-doc.png" class="icon-doc" alt="" />
+                            @ite_name</a><br />  Убрал А. Фурсенко-->
+                            <a href="?id=@ite_id">@ite_name</a><br />
+                            <span class="small">@d</span>
+                        </td>
+                        <!--td width="25%"><a href="author">И.О. Фамилия</a>, <a href="author">Ф.И. Отчество</a></td -->
+                        <!-- добавил class="norma" -->
+                        <td width="25%" class="norma">
+                            @if (authors != null && authors.Length > 0)
+                            {
+                                string sep = "";
+                                foreach (var au in authors)
+                                {
+                                    var nm_att = au.GetName();
+                                    string nm = nm_att ?? "noname";
+                                    string idd = au.Id ?? "noid";
+                                    @sep
+                                    ;
+                                    sep = ",";
+                                    <a href='?id=@idd'>@nm</a>
+                                    ;
+                                }
+                                sep = "";
+                                <span>=></span>
+                                @if (recipients != null && recipients.Length > 0)
+                                    foreach (var au in recipients)
+                                    {
+                                        string? nm = au.GetName();
+
+                                        @sep
+                                        ;
+                                        sep = ",";
+                                        <a href='?id=@au.Id'>@nm</a>
+                                        ;
+                                    }
+                            }
+                        </td>
+                    </tr>
+                }
+            </table>
+        }
+
 
     }
     else if (m.db.ontology.DescendantsAndSelf("http://fogid.net/o/geosys").Contains(tree.Tp))
