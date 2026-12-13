@@ -594,7 +594,7 @@ namespace Factograph.Data.Adapters
         {
             records.Build();
             GC.Collect();
-            Console.WriteLine($"==={DateTime.Now}===After Build === Total Memory: " + GC.GetTotalMemory(true));
+            Console.WriteLine($"==={records.Count()} records ==={DateTime.Now}===After Build === Total Memory: " + GC.GetTotalMemory(true));
         }
 
         public override XElement Delete(string id)
